@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa · Calefacción</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: clamp(11px, 1.55vw, 22px); }
+  body { background: #0d1324; color: #eef2fb; font-family: Roboto, "Segoe UI", Arial, sans-serif; height: 100vh; overflow: hidden;
+         display: grid; grid-template-rows: auto auto 1fr; gap: .8rem; padding: 1rem 1.2rem; }
+  header { display: flex; justify-content: space-between; align-items: baseline; }
+  h1 { font-size: 1.5rem; font-weight: 800; }
+  h1 span { color: #ff9f40; }
+  #reloj { font-size: 1.6rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #act { font-size: .75rem; color: #8597c0; margin-left: .8rem; }
+  .fila { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+  .tarjeta { background: #182240; border-radius: 1rem; padding: .8rem 1rem; min-width: 0; }
+  .tarjeta .t { font-size: .8rem; color: #9fb0d6; text-transform: uppercase; letter-spacing: .05em; }
+  .tarjeta .v { font-size: 2.3rem; font-weight: 800; line-height: 1.15; margin-top: .2rem; white-space: nowrap; }
+  .tarjeta .v small { font-size: 1.1rem; font-weight: 600; color: #c6d2ee; }
+  .tarjeta .s { font-size: .85rem; color: #c6d2ee; margin-top: .25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .on { color: #ff9f40; } .off { color: #6fcf97; }
+  .graficos { display: grid; grid-template-columns: 1.25fr 1fr; gap: .8rem; min-height: 0; }
+  .graf { background: #182240; border-radius: 1rem; padding: .7rem .9rem; display: flex; flex-direction: column; min-height: 0; }
+  .graf h2 { font-size: .9rem; color: #9fb0d6; font-weight: 600; margin-bottom: .3rem; display: flex; justify-content: space-between; }
+  .graf h2 b { color: #eef2fb; }
+  .graf .lienzo { position: relative; flex: 1; min-height: 0; }
+  #error { position: fixed; bottom: .5rem; left: 50%; transform: translateX(-50%); color: #ff8a8a; font-size: .8rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏠 Casa <span>· calefacción</span><span id="act"></span></h1>
+  <div id="reloj"></div>
+</header>
+
+<div class="fila">
+  <div class="tarjeta"><div class="t">Dentro (salón)</div><div class="v" id="dentro">–</div><div class="s" id="dentro-s"></div></div>
+  <div class="tarjeta"><div class="t">Fuera · Chinchilla</div><div class="v" id="fuera">–</div><div class="s" id="fuera-s"></div></div>
+  <div class="tarjeta"><div class="t">Desde la última factura</div><div class="v" id="gasto">–</div><div class="s" id="gasto-s"></div></div>
+  <div class="tarjeta"><div class="t">Propano</div><div class="v" id="precio">–</div><div class="s" id="precio-s"></div></div>
+</div>
+
+<div class="graficos">
+  <div class="graf"><h2>Consumo por factura <span id="temporadas"></span></h2><div class="lienzo"><canvas id="g1"></canvas></div></div>
+  <div class="graf"><h2>Últimos días <span>horas de calefacción · temp. fuera</span></h2><div class="lienzo"><canvas id="g2"></canvas></div></div>
+</div>
+<div id="error"></div>
+
+<script>
+const LAT = 38.92, LON = -1.72;
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const $ = id => document.getElementById(id);
+const eur = v => v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+const n1 = v => v.toLocaleString('es-ES', { maximumFractionDigits: 1 });
+let g1, g2;
+Chart.defaults.color = '#9fb0d6';
+Chart.defaults.font.size = 12;
+Chart.defaults.borderColor = 'rgba(255,255,255,.07)';
+
+function reloj() { $('reloj').textContent = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }); }
+setInterval(reloj, 10000); reloj();
+
+function temporada(mes) { const [a, m] = mes.split('-').map(Number); const ini = m >= 9 ? a : a - 1; return `${String(ini).slice(2)}-${String(ini + 1).slice(2)}`; }
+const COLORES = { 0: '#ff9f40', 1: '#4f8cff', 2: '#5b6b94' };
+
+async function cargar() {
+  try {
+    const d = await fetch('datos.json?t=' + Date.now()).then(r => r.json());
+    let tiempo = null;
+    try {
+      tiempo = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&timezone=Europe%2FMadrid&past_days=31&forecast_days=2&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min`).then(r => r.json());
+    } catch (e) {}
+    pintar(d, tiempo);
+    $('error').textContent = '';
+  } catch (e) { $('error').textContent = 'No se pudieron cargar los datos: ' + e.message; }
+}
+
+function pintar(d, t) {
+  const act = d.actualizado ? new Date(d.actualizado) : null;
+  $('act').textContent = act ? ' actualizado ' + act.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+
+  // Dentro
+  const a = d.ahora || {};
+  if (a.temp != null) {
+    $('dentro').innerHTML = `${n1(a.temp)}<small> °C</small>`;
+    const cal = a.potencia > 0 ? `<span class="on">🔥 ${a.potencia} %</span>` : `<span class="off">● en reposo</span>`;
+    $('dentro-s').innerHTML = `${a.hum != null ? '💧 ' + a.hum + ' % · ' : ''}🎯 ${n1(a.consigna)}° · ${cal}`;
+  }
+  // Fuera
+  if (t && t.current) {
+    $('fuera').innerHTML = `${n1(t.current.temperature_2m)}<small> °C</small>`;
+    const hoy = t.daily.time.indexOf(new Date().toLocaleDateString('sv-SE'));
+    if (hoy >= 0) $('fuera-s').textContent = `hoy mín ${Math.round(t.daily.temperature_2m_min[hoy])}° · máx ${Math.round(t.daily.temperature_2m_max[hoy])}° · 💧 ${t.current.relative_humidity_2m} %`;
+  }
+  // Gasto
+  const p = d.periodo;
+  if (p && p.eur != null) {
+    $('gasto').innerHTML = `${eur(p.eur).replace(' €', '')}<small> €</small>`;
+    $('gasto-s').textContent = `${n1(p.m3)} m³ · ${n1(p.kg)} kg · desde ${new Date(p.desde).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })} · ${eur(p.eur / Math.max(p.dias, 1))}/día`;
+  }
+  // Precio
+  if (d.precio) {
+    $('precio').innerHTML = `${d.precio.eur_kg_iva.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}<small> €/kg</small>`;
+    const cambio = d.precio.cambio != null ? ` · ${d.precio.cambio > 0 ? '📈 +' : '📉 '}${n1(d.precio.cambio)} %` : '';
+    $('precio-s').textContent = `≈ ${eur(d.precio.eur_m3_iva)}/m³ con IVA${cambio}`;
+  }
+
+  // Gráfico 1: facturas
+  const fac = (d.facturas || []).slice();
+  if (p && p.m3 != null) fac.push({ mes: 'ahora', m3: Math.round(p.m3 * 10) / 10, encurso: true });
+  const temps = [...new Set(fac.map(f => f.encurso ? temporada(new Date().toISOString().slice(0, 7)) : temporada(f.mes)))];
+  const color = f => COLORES[temps.length - 1 - temps.indexOf(f.encurso ? temps[temps.length - 1] : temporada(f.mes))] || '#5b6b94';
+  const etiq = f => f.encurso ? 'en curso' : MESES[+f.mes.slice(5) - 1] + '-' + f.mes.slice(2, 4);
+  const totales = {};
+  fac.forEach(f => { const k = f.encurso ? temps[temps.length - 1] : temporada(f.mes); totales[k] = (totales[k] || 0) + f.m3; });
+  const eurm3 = d.precio ? d.precio.eur_m3_iva : 3.2;
+  $('temporadas').innerHTML = Object.entries(totales).slice(-3).map(([k, v]) => `<b style="color:${COLORES[temps.length - 1 - temps.indexOf(k)]}">${k}: ${Math.round(v)} m³ ≈ ${Math.round(v * eurm3)} €</b>`).join(' &nbsp; ');
+  const datos1 = { labels: fac.map(etiq), datasets: [{ data: fac.map(f => f.m3), backgroundColor: fac.map(color), borderRadius: 4 }] };
+  const op1 = { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: c => `${c.raw} m³ ≈ ${Math.round(c.raw * eurm3)} €` } } },
+    scales: { y: { title: { display: true, text: 'm³' }, beginAtZero: true }, x: { grid: { display: false } } } };
+  if (g1) { g1.data = datos1; g1.update(); } else g1 = new Chart($('g1'), { type: 'bar', data: datos1, options: op1 });
+
+  // Gráfico 2: horas de calefacción + temperatura de fuera
+  const dias = (d.dias || []).slice(-14);
+  const tmin = {}, tmax = {};
+  if (t && t.daily) t.daily.time.forEach((f, i) => { tmin[f] = t.daily.temperature_2m_min[i]; tmax[f] = t.daily.temperature_2m_max[i]; });
+  const lab = dias.map(x => { const f = new Date(x.dia); return f.getDate() + ' ' + MESES[f.getMonth()]; });
+  const datos2 = { labels: lab, datasets: [
+    { type: 'bar', label: 'Horas', data: dias.map(x => x.horas), backgroundColor: 'rgba(255,159,64,.85)', borderRadius: 4, yAxisID: 'h', order: 2 },
+    { type: 'line', label: 'Mín fuera', data: dias.map(x => tmin[x.dia] ?? null), borderColor: '#4f8cff', backgroundColor: '#4f8cff', tension: .3, yAxisID: 't', pointRadius: 2, order: 1 },
+    { type: 'line', label: 'Máx fuera', data: dias.map(x => tmax[x.dia] ?? null), borderColor: '#9fb0d6', backgroundColor: '#9fb0d6', borderDash: [4, 4], tension: .3, yAxisID: 't', pointRadius: 2, order: 1 },
+  ] };
+  const op2 = { responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } },
+    scales: { h: { position: 'left', beginAtZero: true, max: 24, title: { display: true, text: 'horas' } },
+              t: { position: 'right', grid: { display: false }, title: { display: true, text: '°C' } }, x: { grid: { display: false } } } };
+  if (g2) { g2.data = datos2; g2.update(); } else g2 = new Chart($('g2'), { type: 'bar', data: datos2, options: op2 });
+}
+
+cargar();
+setInterval(cargar, 10 * 60 * 1000);
+</script>
+</body>
+</html>
