@@ -27,13 +27,14 @@
   .graf h2 { font-size: .9rem; color: #9fb0d6; font-weight: 600; margin-bottom: .3rem; display: flex; justify-content: space-between; }
   .graf h2 b { color: #eef2fb; }
   .graf .lienzo { position: relative; flex: 1; min-height: 0; }
+  #completa { background: #182240; color: #c6d2ee; border: 0; border-radius: .6rem; font-size: 1.3rem; padding: .1rem .55rem; margin-right: .6rem; vertical-align: middle; cursor: pointer; }
   #error { position: fixed; bottom: .5rem; left: 50%; transform: translateX(-50%); color: #ff8a8a; font-size: .8rem; }
 </style>
 </head>
 <body>
 <header>
   <h1>🏠 Casa <span>· calefacción</span><span id="act"></span></h1>
-  <div id="reloj"></div>
+  <div><button id="completa" title="Pantalla completa">⛶</button> <span id="reloj"></span></div>
 </header>
 
 <div class="fila">
@@ -53,6 +54,17 @@
 // Altura real visible (en el Echo Show la barra de Silk come parte de la pantalla)
 function ajustarAlto() { document.documentElement.style.setProperty('--alto', window.innerHeight + 'px'); }
 ajustarAlto(); window.addEventListener('resize', ajustarAlto);
+
+// Pantalla completa (tocar el botón ⛶)
+var $completa = document.getElementById('completa');
+function enCompleta() { return document.fullscreenElement || document.webkitFullscreenElement; }
+$completa.onclick = () => {
+  const el = document.documentElement;
+  if (enCompleta()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+};
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { setTimeout(ajustarAlto, 300); $completa.style.opacity = enCompleta() ? .35 : 1; }));
+if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) $completa.style.display = 'none';
 
 const LAT = 38.92, LON = -1.72;
 const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
