@@ -7,8 +7,8 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { font-size: clamp(11px, 1.55vw, 22px); }
-  body { background: #0d1324; color: #eef2fb; font-family: Roboto, "Segoe UI", Arial, sans-serif; height: 100vh; overflow: hidden;
+  html { font-size: clamp(9px, min(1.5vw, 2.35vh), 22px); }
+  body { background: #0d1324; color: #eef2fb; font-family: Roboto, "Segoe UI", Arial, sans-serif; height: 100vh; height: 100dvh; height: var(--alto, 100dvh); overflow: hidden;
          display: grid; grid-template-rows: auto auto 1fr; gap: .8rem; padding: 1rem 1.2rem; }
   header { display: flex; justify-content: space-between; align-items: baseline; }
   h1 { font-size: 1.5rem; font-weight: 800; }
@@ -50,6 +50,10 @@
 <div id="error"></div>
 
 <script>
+// Altura real visible (en el Echo Show la barra de Silk come parte de la pantalla)
+function ajustarAlto() { document.documentElement.style.setProperty('--alto', window.innerHeight + 'px'); }
+ajustarAlto(); window.addEventListener('resize', ajustarAlto);
+
 const LAT = 38.92, LON = -1.72;
 const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const $ = id => document.getElementById(id);
@@ -118,7 +122,7 @@ function pintar(d, t) {
   fac.forEach(f => { const k = f.encurso ? temps[temps.length - 1] : temporada(f.mes); totales[k] = (totales[k] || 0) + f.m3; });
   const eurm3 = d.precio ? d.precio.eur_m3_iva : 3.2;
   $('temporadas').innerHTML = Object.entries(totales).slice(-3).map(([k, v]) => `<b style="color:${COLORES[temps.length - 1 - temps.indexOf(k)]}">${k}: ${Math.round(v)} m³ ≈ ${Math.round(v * eurm3)} €</b>`).join(' &nbsp; ');
-  const datos1 = { labels: fac.map(etiq), datasets: [{ data: fac.map(f => f.m3), backgroundColor: fac.map(color), borderRadius: 4 }] };
+  const datos1 = { labels: fac.map(etiq), datasets: [{ data: fac.map(f => f.m3), backgroundColor: fac.map(color), borderRadius: 4, maxBarThickness: 46 }] };
   const op1 = { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { display: false },
       tooltip: { callbacks: { label: c => `${c.raw} m³ ≈ ${Math.round(c.raw * eurm3)} €` } } },
     scales: { y: { title: { display: true, text: 'm³' }, beginAtZero: true }, x: { grid: { display: false } } } };
@@ -130,7 +134,7 @@ function pintar(d, t) {
   if (t && t.daily) t.daily.time.forEach((f, i) => { tmin[f] = t.daily.temperature_2m_min[i]; tmax[f] = t.daily.temperature_2m_max[i]; });
   const lab = dias.map(x => { const f = new Date(x.dia); return f.getDate() + ' ' + MESES[f.getMonth()]; });
   const datos2 = { labels: lab, datasets: [
-    { type: 'bar', label: 'Horas', data: dias.map(x => x.horas), backgroundColor: 'rgba(255,159,64,.85)', borderRadius: 4, yAxisID: 'h', order: 2 },
+    { type: 'bar', label: 'Horas', data: dias.map(x => x.horas), backgroundColor: 'rgba(255,159,64,.85)', borderRadius: 4, yAxisID: 'h', order: 2, maxBarThickness: 40 },
     { type: 'line', label: 'Mín fuera', data: dias.map(x => tmin[x.dia] ?? null), borderColor: '#4f8cff', backgroundColor: '#4f8cff', tension: .3, yAxisID: 't', pointRadius: 2, order: 1 },
     { type: 'line', label: 'Máx fuera', data: dias.map(x => tmax[x.dia] ?? null), borderColor: '#9fb0d6', backgroundColor: '#9fb0d6', borderDash: [4, 4], tension: .3, yAxisID: 't', pointRadius: 2, order: 1 },
   ] };
