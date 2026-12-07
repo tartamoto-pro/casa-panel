@@ -28,6 +28,8 @@
   .graf h2 b { color: #eef2fb; }
   .graf .lienzo { position: relative; flex: 1; min-height: 0; }
   #completa { background: #182240; color: #c6d2ee; border: 0; border-radius: .6rem; font-size: 1.3rem; padding: .1rem .55rem; margin-right: .6rem; vertical-align: middle; cursor: pointer; }
+  .pest button { background: #24305a; color: #c6d2ee; border: 0; border-radius: .5rem; padding: .2rem .55rem; margin-left: .3rem; font-size: .8rem; cursor: pointer; }
+  .pest button.act { background: #ff9f40; color: #1a1200; font-weight: 700; }
   #error { position: fixed; bottom: .5rem; left: 50%; transform: translateX(-50%); color: #ff8a8a; font-size: .8rem; }
 </style>
 </head>
@@ -46,7 +48,10 @@
 
 <div class="graficos">
   <div class="graf"><h2>Consumo por factura <span id="temporadas"></span></h2><div class="lienzo"><canvas id="g1"></canvas></div></div>
-  <div class="graf"><h2>Últimos días <span>horas de calefacción · temp. fuera</span></h2><div class="lienzo"><canvas id="g2"></canvas></div></div>
+  <div class="graf" id="carrusel">
+    <h2><span id="tit2">Últimos días</span><span class="pest"><button data-v="0" class="act">Horas</button><button data-v="1">Casa / calle</button><button data-v="2">Gasto</button></span></h2>
+    <div class="lienzo"><canvas id="g2"></canvas></div>
+  </div>
 </div>
 <div id="error"></div>
 
@@ -87,7 +92,7 @@ async function cargar() {
     const d = await fetch('datos.json?t=' + Date.now()).then(r => r.json());
     let tiempo = null;
     try {
-      tiempo = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&timezone=Europe%2FMadrid&past_days=31&forecast_days=2&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min`).then(r => r.json());
+      tiempo = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&timezone=Europe%2FMadrid&past_days=31&forecast_days=2&current=temperature_2m,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min&hourly=temperature_2m`).then(r => r.json());
     } catch (e) {}
     pintar(d, tiempo);
     $('error').textContent = '';
@@ -140,21 +145,79 @@ function pintar(d, t) {
     scales: { y: { title: { display: true, text: 'm³' }, beginAtZero: true }, x: { grid: { display: false } } } };
   if (g1) { g1.data = datos1; g1.update(); } else g1 = new Chart($('g1'), { type: 'bar', data: datos1, options: op1 });
 
-  // Gráfico 2: horas de calefacción + temperatura de fuera
+  ultimo = { d, t };
+  pintarCarrusel();
+}
+
+// ---- Gráfico de la derecha: tres vistas que van rotando (o se eligen tocando) ----
+let ultimo = null, vista = 0, girando = true;
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
+document.querySelectorAll('.pest button').forEach(b => b.onclick = ev => { ev.stopPropagation(); vista = +b.dataset.v; girando = false; pintarCarrusel(); setTimeout(() => girando = true, 120000); });
+setInterval(() => { if (girando && ultimo) { vista = (vista + 1) % 3; pintarCarrusel(); } }, 20000);
+
+function pintarCarrusel() {
+  if (!ultimo) return;
+  document.querySelectorAll('.pest button').forEach(b => b.classList.toggle('act', +b.dataset.v === vista));
+  const cfg = [vistaHoras, vistaCasa, vistaGasto][vista](ultimo.d, ultimo.t);
+  if (g2) g2.destroy();
+  g2 = new Chart($('g2'), cfg);
+}
+
+function vistaHoras(d, t) {
+  $('tit2').textContent = 'Horas de calefacción';
   const dias = (d.dias || []).slice(-14);
   const tmin = {}, tmax = {};
   if (t && t.daily) t.daily.time.forEach((f, i) => { tmin[f] = t.daily.temperature_2m_min[i]; tmax[f] = t.daily.temperature_2m_max[i]; });
   const lab = dias.map(x => { const f = new Date(x.dia); return f.getDate() + ' ' + MESES[f.getMonth()]; });
-  const datos2 = { labels: lab, datasets: [
+  return { type: 'bar', data: { labels: lab, datasets: [
     { type: 'bar', label: 'Horas', data: dias.map(x => x.horas), backgroundColor: 'rgba(255,159,64,.85)', borderRadius: 4, yAxisID: 'h', order: 2, maxBarThickness: 40 },
     { type: 'line', label: 'Mín fuera', data: dias.map(x => tmin[x.dia] ?? null), borderColor: '#4f8cff', backgroundColor: '#4f8cff', tension: .3, yAxisID: 't', pointRadius: 2, order: 1 },
     { type: 'line', label: 'Máx fuera', data: dias.map(x => tmax[x.dia] ?? null), borderColor: '#9fb0d6', backgroundColor: '#9fb0d6', borderDash: [4, 4], tension: .3, yAxisID: 't', pointRadius: 2, order: 1 },
-  ] };
-  const op2 = { responsive: true, maintainAspectRatio: false, animation: false,
+  ] }, options: { responsive: true, maintainAspectRatio: false, animation: false,
     plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } },
     scales: { h: { position: 'left', beginAtZero: true, max: 24, title: { display: true, text: 'horas' } },
-              t: { position: 'right', grid: { display: false }, title: { display: true, text: '°C' } }, x: { grid: { display: false } } } };
-  if (g2) { g2.data = datos2; g2.update(); } else g2 = new Chart($('g2'), { type: 'bar', data: datos2, options: op2 });
+              t: { position: 'right', grid: { display: false }, title: { display: true, text: '°C fuera' } }, x: { grid: { display: false } } } } };
+}
+
+function vistaCasa(d, t) {
+  $('tit2').textContent = 'Casa y calle · últimos días';
+  const dentro = (d.interior || []).map(p => ({ x: p[0] * 1000, y: p[1] }));
+  const desde = dentro.length ? dentro[0].x : Date.now() - 2 * 864e5;
+  const fuera = [];
+  if (t && t.hourly) t.hourly.time.forEach((h, i) => { const x = new Date(h).getTime(); if (x >= desde && x <= Date.now()) fuera.push({ x, y: t.hourly.temperature_2m[i] }); });
+  const calor = [];
+  (d.calor || []).forEach(c => { calor.push({ x: c[0] * 1000, y: 1 }, { x: c[1] * 1000, y: 1 }, { x: c[1] * 1000 + 1, y: null }); });
+  const consigna = [];
+  (d.consigna || []).forEach(c => { if (c[2] != null) consigna.push({ x: c[0] * 1000, y: c[2] }, { x: Math.min(c[1] * 1000, Date.now()), y: c[2] }); });
+  const fmt = v => { const f = new Date(v); return f.getHours() === 0 ? DIAS[f.getDay()] + ' ' + f.getDate() : f.getHours() + 'h'; };
+  return { type: 'line', data: { datasets: [
+    { label: 'Dentro', data: dentro, borderColor: '#ff9f40', backgroundColor: '#ff9f40', pointRadius: 0, borderWidth: 2.5, tension: .25, yAxisID: 'a' },
+    { label: 'Consigna', data: consigna, borderColor: 'rgba(255,255,255,.55)', borderDash: [5, 4], pointRadius: 0, borderWidth: 1.5, stepped: true, yAxisID: 'a', spanGaps: false },
+    { label: 'Fuera', data: fuera, borderColor: '#4f8cff', backgroundColor: '#4f8cff', pointRadius: 0, borderWidth: 2, tension: .3, yAxisID: 'b' },
+    { label: 'Pidiendo calor', data: calor, borderColor: 'rgba(255,90,60,0)', backgroundColor: 'rgba(255,90,60,.22)', fill: 'origin', pointRadius: 0, yAxisID: 'c', spanGaps: false },
+  ] }, options: { responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } },
+    scales: { x: { type: 'linear', min: desde, max: Date.now(), afterBuildTicks: sc => { const tk = []; let f = new Date(sc.min); f.setMinutes(0, 0, 0); f.setHours(Math.ceil(f.getHours() / 6) * 6); for (; f.getTime() <= sc.max; f = new Date(f.getTime() + 6 * 3600e3)) tk.push({ value: f.getTime() }); sc.ticks = tk; }, ticks: { callback: fmt, maxRotation: 0 }, grid: { color: c => new Date(c.tick && c.tick.value).getHours() === 0 ? 'rgba(255,255,255,.18)' : 'rgba(255,255,255,.05)' } },
+      a: { position: 'left', title: { display: true, text: '°C dentro' }, suggestedMin: 17, suggestedMax: 21 },
+      b: { position: 'right', grid: { display: false }, title: { display: true, text: '°C fuera' } },
+      c: { display: false, min: 0, max: 1 } } } };
+}
+
+function vistaGasto(d) {
+  $('tit2').textContent = 'Gasto por lectura';
+  const c = (d.consumos || []).slice(-14);
+  if (!c.length) return { type: 'bar', data: { labels: ['Manda lecturas del contador al bot para ver esta gráfica'], datasets: [{ data: [0] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
+  const lab = c.map(x => { const f = new Date(x.hasta.replace(' ', 'T')); return f.getDate() + ' ' + MESES[f.getMonth()]; });
+  return { type: 'bar', data: { labels: lab, datasets: [
+    { type: 'bar', label: 'm³ por grado-día', data: c.map(x => x.m3_gd), backgroundColor: 'rgba(79,140,255,.85)', borderRadius: 4, yAxisID: 'e', order: 2, maxBarThickness: 40 },
+    { type: 'line', label: '€ del periodo', data: c.map(x => x.eur), borderColor: '#ff9f40', backgroundColor: '#ff9f40', yAxisID: 'eu', order: 1, pointRadius: 3 },
+    { type: 'line', label: 'Media fuera °C', data: c.map(x => x.tmed), borderColor: '#9fb0d6', borderDash: [4, 4], yAxisID: 't', order: 1, pointRadius: 2 },
+  ] }, options: { responsive: true, maintainAspectRatio: false, animation: false,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } },
+      tooltip: { callbacks: { afterBody: it => { const x = c[it[0].dataIndex]; return `${String(x.m3).replace('.', ',')} m³ · ${x.gd} grados-día`; } } } },
+    scales: { e: { position: 'left', beginAtZero: true, title: { display: true, text: 'm³ / grado-día' } },
+              eu: { position: 'right', beginAtZero: true, grid: { display: false }, title: { display: true, text: '€' } },
+              t: { display: false }, x: { grid: { display: false } } } } };
 }
 
 cargar();
