@@ -209,7 +209,7 @@ function vistaGasto(d) {
   if (!c.length) return { type: 'bar', data: { labels: ['Manda lecturas del contador al bot para ver esta gráfica'], datasets: [{ data: [0] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } } };
   const lab = c.map(x => { const f = new Date(x.hasta.replace(' ', 'T')); return f.getDate() + ' ' + MESES[f.getMonth()]; });
   return { type: 'bar', data: { labels: lab, datasets: [
-    { type: 'bar', label: 'm³ por grado-día', data: c.map(x => x.m3_gd), backgroundColor: 'rgba(79,140,255,.85)', borderRadius: 4, yAxisID: 'e', order: 2, maxBarThickness: 40 },
+    { type: 'bar', label: 'm³/grado-día (naranja: con bajada · azul: sin bajada)', data: c.map(x => x.m3_gd), backgroundColor: c.map(x => x.modo === 'bajada' ? 'rgba(255,159,64,.85)' : x.modo === 'fija' ? 'rgba(79,140,255,.85)' : 'rgba(159,176,214,.6)'), borderRadius: 4, yAxisID: 'e', order: 2, maxBarThickness: 40 },
     { type: 'line', label: '€ del periodo', data: c.map(x => x.eur), borderColor: '#ff9f40', backgroundColor: '#ff9f40', yAxisID: 'eu', order: 1, pointRadius: 3 },
     { type: 'line', label: 'Media fuera °C', data: c.map(x => x.tmed), borderColor: '#9fb0d6', borderDash: [4, 4], yAxisID: 't', order: 1, pointRadius: 2 },
   ] }, options: { responsive: true, maintainAspectRatio: false, animation: false,
