@@ -1,12 +1,12 @@
 {
- "actualizado": "2026-12-20T22:05+01:00",
+ "actualizado": "2026-12-20T22:15+01:00",
  "ahora": {
   "consigna": 19.5,
-  "hora": "2026-12-20T22:05+01:00",
+  "hora": "2026-12-20T22:15+01:00",
   "hum": 58,
   "manual": false,
-  "potencia": 13,
-  "temp": 19.52
+  "potencia": 15,
+  "temp": 19.5
  },
  "facturas": [
   {
@@ -956,5 +956,11 @@
    "m3_gd": 0.1361,
    "modo": "fija"
   }
- ]
+ ],
+ "aire_albacete": {
+  "indice": 2,
+  "debido_a": "O3",
+  "fecha": "2026-12-20T21:00+01:00",
+  "estacion": "ALBACETE - PARQUE TECNOLOGICO"
+ }
 }
