@@ -32,6 +32,14 @@
   .datos b { font-weight: 600; }
   .ica { font-size: 6.6rem; font-weight: 700; line-height: 1; }
   .etq { display: inline-block; border-radius: .8rem; padding: .35rem .9rem; font-size: 1.7rem; font-weight: 700; color: #08101f; }
+  .alb { font-size: 1.35rem; color: #c6d2ee; background: #0b1226; border-radius: .9rem; padding: .45rem .9rem; display: flex; align-items: center; gap: .7rem; white-space: nowrap; }
+  .alb .txt { overflow: hidden; text-overflow: ellipsis; }
+  #a-desc { margin-bottom: .5rem; }
+  #a-datos { gap: .4rem 1.2rem; margin-top: .6rem; }
+  #a-datos div { padding-bottom: .25rem; }
+  .alb .punto { width: 1.3rem; height: 1.3rem; border-radius: 50%; flex: none; }
+  .alb b { color: #fff; }
+  .alb small { color: #6d7fa8; margin-left: auto; white-space: nowrap; }
   .on { color: #ffa94d; } .off { color: #6fcf97; }
   /* Previsión */
   .prev { display: flex; gap: 1.2vw; margin-top: 1.6vh; height: 23vh; }
@@ -73,9 +81,10 @@
     </section>
 
     <section class="tarj">
-      <div class="tit">Calidad del aire <span>índice europeo</span></div>
+      <div class="tit">Calidad del aire <span>Chinchilla · estimado</span></div>
       <div class="grande"><div class="ica" id="a-ica">--</div><div><span class="etq" id="a-etq">…</span></div></div>
       <div class="sub" id="a-desc"></div>
+      <div class="alb" id="a-alb"></div>
       <div class="datos" id="a-datos"></div>
     </section>
   </div>
@@ -205,6 +214,10 @@ function pintaCielo() {
   $("cielo").innerHTML = t;
 }
 
+// Niveles del Índice de Calidad del Aire (los mismos 6 del índice europeo), con sus colores oficiales
+var ICA = [null, [0, "Buena", "#38a2ce"], [0, "Razonable", "#32a15e"], [0, "Regular", "#f1e549"],
+           [0, "Desfavorable", "#c83441"], [0, "Muy desfavorable", "#a8323a"], [0, "Extrema", "#a25ba4"]];
+
 // ---------- calidad del aire y polen
 function aire() {
   var url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + LAT + "&longitude=" + LON + "&timezone=Europe%2FMadrid" +
@@ -212,10 +225,9 @@ function aire() {
     "alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen";
   return pedir(url).then(function (r) {
     var c = r.current, v = c.european_aqi;
-    var niveles = [[20, "Buena", "#50f0e6"], [40, "Razonable", "#50ccaa"], [60, "Regular", "#f0e641"],
-                   [80, "Mala", "#ff5050"], [100, "Muy mala", "#c0304a"], [1e9, "Pésima", "#9b59d0"]];
-    var nv = niveles[0];
-    for (var i = 0; i < niveles.length; i++) if (v <= niveles[i][0]) { nv = niveles[i]; break; }
+    var lim = [20, 40, 60, 80, 100, 1e9], k = 0;
+    while (v > lim[k]) k++;
+    var nv = ICA[k + 1];
     $("a-ica").textContent = n(v);
     $("a-ica").style.color = nv[2];
     $("a-etq").textContent = nv[1];
@@ -280,6 +292,15 @@ function casa() {
       ["Gas", d.precio ? n(d.precio.eur_m3_iva, 2) + " €/m³" : "–"]
     ]);
     $("d-desc").innerHTML = desc + (conf ? '<br><span style="color:#8da0cc">' + conf + "</span>" : "");
+    var al = d.aire_albacete;
+    if (al && ICA[al.indice]) {
+      var c = ICA[al.indice], fa = al.fecha ? new Date(al.fecha) : null;
+      var cont = (al.debido_a || "").replace("PM2.5", "PM2,5").replace("O3", "ozono").replace("NO2", "NO₂").replace("SO2", "SO₂");
+      $("a-alb").innerHTML = '<span class="punto" style="background:' + c[2] + '"></span><span class="txt">Albacete: <b>' + c[1] + "</b>" +
+        (cont ? " · " + cont : "") + "</span>" + (fa ? "<small>" + hhmm(fa) + "</small>" : "");
+    } else {
+      $("a-alb").innerHTML = '<span class="punto" style="background:#3a4466"></span>Albacete medido: sin dato ahora';
+    }
     if (a.hora) {
       var h = new Date(a.hora), viejo = (Date.now() - h.getTime()) / 3600000;
       $("d-act").textContent = "a las " + hhmm(h) + (viejo > 3 ? " ⚠" : "");
