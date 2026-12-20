@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estación · Casa</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 1.85vh; }
+  body { background: #070b16; color: #eef2fb; font-family: Roboto, "Segoe UI", Arial, sans-serif; height: 100vh; overflow: hidden; }
+  #todo { position: absolute; left: 2.2vw; right: 2.2vw; top: 2.6vh; bottom: 2.6vh; display: flex; flex-direction: column;
+          transition: transform 4s ease; }
+  /* Cabecera */
+  header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.6vh; }
+  #hora { font-size: 7.2rem; font-weight: 300; line-height: .9; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  #fecha { font-size: 1.9rem; color: #9fb0d6; margin-top: .5rem; }
+  .cielo { text-align: right; font-size: 1.55rem; color: #c6d2ee; line-height: 1.6; }
+  .cielo b { color: #fff; font-weight: 600; }
+  /* Tarjetas */
+  .fila { display: flex; gap: 1.2vw; flex: 1; min-height: 0; }
+  .tarj { flex: 1; background: #111a33; border-radius: 1.6rem; padding: 1.4rem 1.6rem; display: flex; flex-direction: column; min-width: 0; }
+  .tit { font-size: 1.25rem; letter-spacing: .14em; text-transform: uppercase; color: #8da0cc; font-weight: 600; display: flex; justify-content: space-between; }
+  .tit span { letter-spacing: 0; text-transform: none; font-weight: 400; color: #6d7fa8; }
+  .grande { display: flex; align-items: center; gap: 1.2rem; margin: .6rem 0 .4rem; }
+  .icono { font-size: 5.4rem; line-height: 1; }
+  .temp { font-size: 6.6rem; font-weight: 300; line-height: 1; }
+  .temp small { font-size: 2.6rem; color: #9fb0d6; }
+  .sub { font-size: 1.55rem; color: #c6d2ee; margin-bottom: .8rem; }
+  .datos { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem 1.2rem; font-size: 1.45rem; margin-top: auto; }
+  .datos div { display: flex; justify-content: space-between; border-bottom: 1px solid #1d2747; padding-bottom: .35rem; white-space: nowrap; }
+  .datos div span { color: #8da0cc; margin-right: .6rem; overflow: hidden; text-overflow: ellipsis; }
+  .datos b { font-weight: 600; }
+  .ica { font-size: 6.6rem; font-weight: 700; line-height: 1; }
+  .etq { display: inline-block; border-radius: .8rem; padding: .35rem .9rem; font-size: 1.7rem; font-weight: 700; color: #08101f; }
+  .on { color: #ffa94d; } .off { color: #6fcf97; }
+  /* Previsión */
+  .prev { display: flex; gap: 1.2vw; margin-top: 1.6vh; height: 23vh; }
+  .horas, .dias { background: #111a33; border-radius: 1.6rem; padding: 1rem 1.2rem; display: flex; flex-direction: column; min-width: 0; }
+  .horas { flex: 1.45; } .dias { flex: 1; }
+  .tira { display: flex; flex: 1; justify-content: space-between; align-items: stretch; margin-top: .4rem; }
+  .celda { flex: 1; text-align: center; display: flex; flex-direction: column; justify-content: space-around; }
+  .celda .h { font-size: 1.3rem; color: #8da0cc; }
+  .celda .i { font-size: 2.4rem; }
+  .celda .t { font-size: 1.75rem; font-weight: 600; }
+  .celda .t i { font-style: normal; color: #8da0cc; font-weight: 400; }
+  .celda .p { font-size: 1.15rem; color: #6cb6ff; min-height: 1.3rem; }
+  #aviso { position: absolute; bottom: 0; left: 0; right: 0; text-align: center; font-size: 1.2rem; color: #6d7fa8; }
+  #ayuda { position: fixed; top: 1.5vh; left: 50%; transform: translateX(-50%); background: #ffa94d; color: #1a1200; font-size: 1.5rem;
+           padding: .6rem 1.4rem; border-radius: 1rem; font-weight: 700; display: none; }
+</style>
+</head>
+<body>
+<div id="ayuda">Pulsa OK en el mando para ponerla como salvapantallas</div>
+<div id="todo">
+  <header>
+    <div><div id="hora">--:--</div><div id="fecha"></div></div>
+    <div class="cielo" id="cielo"></div>
+  </header>
+
+  <div class="fila">
+    <section class="tarj">
+      <div class="tit">Fuera <span id="sitio">Chinchilla</span></div>
+      <div class="grande"><div class="icono" id="f-ico">·</div><div class="temp" id="f-temp">--</div></div>
+      <div class="sub" id="f-desc">Cargando…</div>
+      <div class="datos" id="f-datos"></div>
+    </section>
+
+    <section class="tarj">
+      <div class="tit">Dentro de casa <span id="d-act"></span></div>
+      <div class="grande"><div class="icono">🏠</div><div class="temp" id="d-temp">--</div></div>
+      <div class="sub" id="d-desc">Cargando…</div>
+      <div class="datos" id="d-datos"></div>
+    </section>
+
+    <section class="tarj">
+      <div class="tit">Calidad del aire <span>índice europeo</span></div>
+      <div class="grande"><div class="ica" id="a-ica">--</div><div><span class="etq" id="a-etq">…</span></div></div>
+      <div class="sub" id="a-desc"></div>
+      <div class="datos" id="a-datos"></div>
+    </section>
+  </div>
+
+  <div class="prev">
+    <section class="horas"><div class="tit">Próximas horas</div><div class="tira" id="horas"></div></section>
+    <section class="dias"><div class="tit">Próximos días</div><div class="tira" id="dias"></div></section>
+  </div>
+  <div id="aviso"></div>
+</div>
+
+<script>
+var LAT = 38.92, LON = -1.72;
+var DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+
+function $(id) { return document.getElementById(id); }
+function n(v, dec) { return (v === null || v === undefined || isNaN(v)) ? "–" : Number(v).toFixed(dec || 0).replace(".", ","); }
+function dos(x) { return (x < 10 ? "0" : "") + x; }
+function hhmm(d) { return dos(d.getHours()) + ":" + dos(d.getMinutes()); }
+function filas(id, lista) {
+  var h = "";
+  for (var i = 0; i < lista.length; i++) if (lista[i]) h += "<div><span>" + lista[i][0] + "</span><b>" + lista[i][1] + "</b></div>";
+  $(id).innerHTML = h;
+}
+function pedir(url) {
+  return fetch(url, { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+
+// Códigos de tiempo WMO → icono y texto
+function cielo(c, dia) {
+  var noche = dia === 0;
+  if (c === 0) return [noche ? "🌙" : "☀️", "Despejado"];
+  if (c === 1) return [noche ? "🌙" : "🌤️", "Casi despejado"];
+  if (c === 2) return [noche ? "☁️" : "⛅", "Intervalos de nubes"];
+  if (c === 3) return ["☁️", "Cubierto"];
+  if (c === 45 || c === 48) return ["🌫️", "Niebla"];
+  if (c >= 51 && c <= 57) return ["🌦️", "Llovizna"];
+  if (c >= 61 && c <= 67) return ["🌧️", c === 61 ? "Lluvia débil" : c === 65 ? "Lluvia fuerte" : "Lluvia"];
+  if (c >= 71 && c <= 77) return ["🌨️", "Nieve"];
+  if (c >= 80 && c <= 82) return ["🌦️", "Chubascos"];
+  if (c === 85 || c === 86) return ["🌨️", "Chubascos de nieve"];
+  if (c >= 95) return ["⛈️", "Tormenta"];
+  return ["🌡️", ""];
+}
+function rumbo(g) {
+  if (g === null || g === undefined) return "";
+  return ["N", "NE", "E", "SE", "S", "SO", "O", "NO"][Math.round(g / 45) % 8];
+}
+function uvTexto(u) { return u < 3 ? "bajo" : u < 6 ? "moderado" : u < 8 ? "alto" : u < 11 ? "muy alto" : "extremo"; }
+
+// Fase de la luna (aproximada, suficiente para mostrar)
+function luna(d) {
+  var dias = (d.getTime() / 86400000) - 10962.4; // luna nueva 6-ene-2000 18:14 UTC ≈ día 10962.76 desde 1970
+  var f = ((dias % 29.530589) + 29.530589) % 29.530589;
+  var lista = [["🌑", "Luna nueva"], ["🌒", "Creciente"], ["🌓", "Cuarto creciente"], ["🌔", "Gibosa creciente"],
+               ["🌕", "Luna llena"], ["🌖", "Gibosa menguante"], ["🌗", "Cuarto menguante"], ["🌘", "Menguante"]];
+  return lista[Math.round(f / 29.530589 * 8) % 8];
+}
+
+// ---------- reloj
+function reloj() {
+  var d = new Date();
+  $("hora").textContent = hhmm(d);
+  var f = d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  $("fecha").textContent = f.charAt(0).toUpperCase() + f.slice(1);
+}
+
+// ---------- tiempo de fuera
+var sol = null;
+function tiempo() {
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON + "&timezone=Europe%2FMadrid" +
+    "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover," +
+    "pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m" +
+    "&hourly=temperature_2m,precipitation_probability,weather_code,is_day,uv_index,visibility" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max" +
+    "&forecast_days=7";
+  return pedir(url).then(function (r) {
+    var c = r.current, ci = cielo(c.weather_code, c.is_day);
+    $("f-ico").textContent = ci[0];
+    $("f-temp").innerHTML = n(c.temperature_2m, 1) + "<small>°</small>";
+    var hoyMax = r.daily.temperature_2m_max[0], hoyMin = r.daily.temperature_2m_min[0];
+    $("f-desc").textContent = ci[1] + " · máx " + n(hoyMax) + "° / mín " + n(hoyMin) + "°";
+
+    // hora actual en la serie horaria
+    var ahora = c.time.slice(0, 13), k = 0;
+    for (var i = 0; i < r.hourly.time.length; i++) if (r.hourly.time[i].slice(0, 13) === ahora) { k = i; break; }
+    var uv = r.hourly.uv_index[k], vis = r.hourly.visibility ? r.hourly.visibility[k] : null;
+    filas("f-datos", [
+      ["Sensación", n(c.apparent_temperature, 1) + "°"],
+      ["Humedad", n(c.relative_humidity_2m) + " %"],
+      ["Viento", n(c.wind_speed_10m) + " km/h " + rumbo(c.wind_direction_10m)],
+      ["Rachas", n(c.wind_gusts_10m) + " km/h"],
+      ["Presión", n(c.pressure_msl) + " hPa"],
+      ["Nubes", n(c.cloud_cover) + " %"],
+      ["Lluvia hoy", n(r.daily.precipitation_sum[0], 1) + " mm · " + n(r.daily.precipitation_probability_max[0]) + " %"],
+      ["Rocío", n(c.dew_point_2m, 1) + "°"],
+      ["Índice UV", n(uv) + " " + uvTexto(uv || 0)],
+      ["Visibilidad", vis === null || vis === undefined ? "–" : n(vis / 1000) + " km"]
+    ]);
+
+    // próximas horas (cada 2 h)
+    var h = "";
+    for (var j = k + 1, m = 0; j < r.hourly.time.length && m < 9; j += 2, m++) {
+      var cc = cielo(r.hourly.weather_code[j], r.hourly.is_day[j]), p = r.hourly.precipitation_probability[j];
+      h += '<div class="celda"><div class="h">' + r.hourly.time[j].slice(11, 13) + ' h</div><div class="i">' + cc[0] +
+           '</div><div class="t">' + n(r.hourly.temperature_2m[j]) + '°</div><div class="p">' + (p >= 10 ? "💧" + p + "%" : "") + "</div></div>";
+    }
+    $("horas").innerHTML = h;
+
+    // próximos días
+    var dd = "";
+    for (var x = 1; x < r.daily.time.length && x <= 6; x++) {
+      var f = new Date(r.daily.time[x] + "T12:00:00"), cd = cielo(r.daily.weather_code[x], 1), pd = r.daily.precipitation_probability_max[x];
+      dd += '<div class="celda"><div class="h">' + (x === 1 ? "mañana" : DIAS[f.getDay()]) + '</div><div class="i">' + cd[0] +
+            '</div><div class="t">' + n(r.daily.temperature_2m_max[x]) + '° <i>' + n(r.daily.temperature_2m_min[x]) + '°</i></div><div class="p">' +
+            (pd >= 10 ? "💧" + pd + "%" : "") + "</div></div>";
+    }
+    $("dias").innerHTML = dd;
+    sol = [r.daily.sunrise[0].slice(11, 16), r.daily.sunset[0].slice(11, 16), r.daily.sunrise[1] ? r.daily.sunrise[1].slice(11, 16) : null];
+    pintaCielo();
+  });
+}
+function pintaCielo() {
+  var l = luna(new Date()), t = "";
+  if (sol) t += "🌅 Sale <b>" + sol[0] + "</b> &nbsp; 🌇 Se pone <b>" + sol[1] + "</b><br>";
+  t += l[0] + " " + l[1];
+  $("cielo").innerHTML = t;
+}
+
+// ---------- calidad del aire y polen
+function aire() {
+  var url = "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + LAT + "&longitude=" + LON + "&timezone=Europe%2FMadrid" +
+    "&current=european_aqi,pm2_5,pm10,nitrogen_dioxide,ozone,sulphur_dioxide,carbon_monoxide,dust," +
+    "alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,olive_pollen,ragweed_pollen";
+  return pedir(url).then(function (r) {
+    var c = r.current, v = c.european_aqi;
+    var niveles = [[20, "Buena", "#50f0e6"], [40, "Razonable", "#50ccaa"], [60, "Regular", "#f0e641"],
+                   [80, "Mala", "#ff5050"], [100, "Muy mala", "#c0304a"], [1e9, "Pésima", "#9b59d0"]];
+    var nv = niveles[0];
+    for (var i = 0; i < niveles.length; i++) if (v <= niveles[i][0]) { nv = niveles[i]; break; }
+    $("a-ica").textContent = n(v);
+    $("a-ica").style.color = nv[2];
+    $("a-etq").textContent = nv[1];
+    $("a-etq").style.background = nv[2];
+
+    // polen: el más alto ahora mismo
+    var polenes = [["olive_pollen", "olivo"], ["grass_pollen", "gramíneas"], ["birch_pollen", "abedul"], ["alder_pollen", "aliso"],
+                   ["mugwort_pollen", "artemisa"], ["ragweed_pollen", "ambrosía"]], top = null;
+    for (var j = 0; j < polenes.length; j++) {
+      var p = c[polenes[j][0]];
+      if (p !== null && p !== undefined && (!top || p > top[1])) top = [polenes[j][1], p];
+    }
+    var polen = "sin datos ahora";
+    if (top) polen = top[1] < 1 ? "nada" : top[0] + " " + (top[1] < 10 ? "bajo" : top[1] < 50 ? "medio" : top[1] < 200 ? "alto" : "muy alto");
+    $("a-desc").textContent = v <= 40 ? "Buen momento para ventilar" : v <= 60 ? "Ventila poco rato" : "Mejor no ventilar ahora";
+
+    filas("a-datos", [
+      ["PM2,5", n(c.pm2_5) + " µg"], ["PM10", n(c.pm10) + " µg"],
+      ["NO₂", n(c.nitrogen_dioxide) + " µg"], ["Ozono", n(c.ozone) + " µg"],
+      ["SO₂", n(c.sulphur_dioxide) + " µg"], ["CO", n(c.carbon_monoxide) + " µg"],
+      ["Polvo", n(c.dust) + " µg"], ["Polen", polen]
+    ]);
+  });
+}
+
+// ---------- dentro de casa (tado, publicado por el proyecto casa)
+function casa() {
+  return pedir("datos.json?t=" + Date.now()).then(function (d) {
+    var a = d.ahora || {};
+    $("d-temp").innerHTML = n(a.temp, 1) + "<small>°</small>";
+    var calentando = a.potencia > 0;
+    var desc = calentando ? '<span class="on">🔥 Calefacción encendida</span>' : '<span class="off">● Calefacción apagada</span>';
+
+    // horas de calefacción hoy (de los tramos "calor")
+    var ini = new Date(); ini.setHours(0, 0, 0, 0);
+    var s0 = ini.getTime() / 1000, seg = 0, cal = d.calor || [];
+    for (var i = 0; i < cal.length; i++) {
+      var x = Math.max(cal[i][0], s0), y = cal[i][1];
+      if (y > x) seg += y - x;
+    }
+    var ayer = null, dias = d.dias || [];
+    if (dias.length) ayer = dias[dias.length - 1];
+
+    // humedad: confort
+    var hum = a.hum, conf = hum === undefined || hum === null ? "" : hum < 35 ? "ambiente seco" : hum > 65 ? "ambiente húmedo" : "humedad buena";
+    // tendencia: última hora de la serie interior
+    var serie = d.interior || [], tend = "";
+    if (serie.length > 2) {
+      var ult = serie[serie.length - 1], ant = null;
+      for (var j = serie.length - 1; j >= 0; j--) if (ult[0] - serie[j][0] >= 3000) { ant = serie[j]; break; }
+      if (ant) { var df = ult[1] - ant[1]; tend = df > 0.15 ? "↑ sube" : df < -0.15 ? "↓ baja" : "→ igual"; }
+    }
+    var fuera = parseFloat(($("f-temp").textContent || "").replace(",", "."));
+    filas("d-datos", [
+      ["Humedad", n(hum) + " %"],
+      ["Termostato", n(a.consigna, 1) + "°"],
+      ["Potencia", n(a.potencia) + " %"],
+      ["Tendencia", tend || "–"],
+      ["Calef. hoy", n(seg / 3600, 1) + " h"],
+      ["Calef. " + (ayer ? DIAS[new Date(ayer.dia + "T12:00:00").getDay()] : "ayer"), ayer ? n(ayer.horas, 1) + " h" : "–"],
+      ["Vs. fuera", isNaN(fuera) || a.temp === undefined ? "–" : "+" + n(a.temp - fuera, 1) + "°"],
+      ["Gas", d.precio ? n(d.precio.eur_m3_iva, 2) + " €/m³" : "–"]
+    ]);
+    $("d-desc").innerHTML = desc + (conf ? '<br><span style="color:#8da0cc">' + conf + "</span>" : "");
+    if (a.hora) {
+      var h = new Date(a.hora), viejo = (Date.now() - h.getTime()) / 3600000;
+      $("d-act").textContent = "a las " + hhmm(h) + (viejo > 3 ? " ⚠" : "");
+    }
+  });
+}
+
+// ---------- ciclo
+function aviso(e) { $("aviso").textContent = e ? "Sin conexión, reintento en unos minutos" : ""; }
+function todo() {
+  var fallo = false;
+  function f() { fallo = true; }
+  tiempo().catch(f).then(function () { return casa().catch(f); }).then(function () { return aire().catch(f); })
+    .then(function () { aviso(fallo); });
+}
+
+// mover un poco todo cada rato para no marcar la pantalla
+var mov = 0;
+function mover() {
+  var pasos = [[0, 0], [8, 6], [-8, 6], [8, -6], [-8, -6], [0, 8], [0, -8]];
+  mov = (mov + 1) % pasos.length;
+  $("todo").style.transform = "translate(" + pasos[mov][0] + "px," + pasos[mov][1] + "px)";
+}
+
+if (/[?&]app=1/.test(location.search)) { $("ayuda").style.display = "block"; setTimeout(function () { $("ayuda").style.display = "none"; }, 12000); }
+reloj(); setInterval(reloj, 5000);
+todo(); setInterval(todo, 10 * 60 * 1000);
+setInterval(pintaCielo, 60 * 60 * 1000);
+setInterval(mover, 3 * 60 * 1000);
+setTimeout(function () { location.reload(); }, 6 * 3600 * 1000); // recoge cambios de la página
+</script>
+</body>
+</html>
