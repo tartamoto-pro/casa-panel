@@ -268,7 +268,7 @@ function pintaAvisos(lista) {
   for (var i = 0; i < (lista || []).length && i < 2; i++) {
     var a = lista[i], c = col[a.nivel] || col.yellow, d = new Date(a.desde), f = new Date(a.hasta);
     if (f < ahora) continue;
-    var ev = (a.evento || "").replace(/^Aviso (amarillo|naranja|rojo) (de|por)\s*/i, "");
+    var ev = (a.evento || "").replace(/^Aviso (amarillo |naranja |rojo )?(de |por )?/i, "").replace(/ de nivel (amarillo|naranja|rojo)$/i, "");
     ev = ev.charAt(0).toUpperCase() + ev.slice(1);
     var cuando = d > ahora ? "desde " + diaHora(d) : "hasta " + diaHora(f);
     h += '<div class="aviso" style="background:' + c[0] + '">⚠ Aviso ' + c[1].toLowerCase() + ": " + ev + "<small>" + cuando + "</small></div>";
