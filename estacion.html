@@ -26,7 +26,7 @@
   .temp { font-size: 6.6rem; font-weight: 300; line-height: 1; }
   .temp small { font-size: 2.6rem; color: #9fb0d6; }
   .sub { font-size: 1.55rem; color: #c6d2ee; margin-bottom: .8rem; }
-  .datos { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem 1.2rem; font-size: 1.45rem; margin-top: auto; }
+  .datos { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem 1.2rem; font-size: 1.38rem; margin-top: auto; }
   .datos div { display: flex; justify-content: space-between; border-bottom: 1px solid #1d2747; padding-bottom: .35rem; white-space: nowrap; }
   .datos div span { color: #8da0cc; margin-right: .6rem; overflow: hidden; text-overflow: ellipsis; }
   .datos b { font-weight: 600; }
@@ -40,7 +40,13 @@
   .alb .punto { width: 1.3rem; height: 1.3rem; border-radius: 50%; flex: none; }
   .alb b { color: #fff; }
   .alb small { color: #6d7fa8; margin-left: auto; white-space: nowrap; }
-  .on { color: #ffa94d; } .off { color: #6fcf97; }
+  .on { color: #ffa94d; }
+  #avisos { flex: 1; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 0 2vw; align-self: center; }
+  .aviso { border-radius: 1rem; padding: .5rem 1.2rem; font-size: 1.5rem; color: #160f00; font-weight: 600; max-width: 100%;
+           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aviso small { font-weight: 400; font-size: 1.25rem; margin-left: .6rem; }
+  .flecha { font-size: 2.4rem; color: #8da0cc; margin-left: .3rem; }
+  #grafica { flex: 1; width: 100%; min-height: 0; } .off { color: #6fcf97; }
   /* Previsión */
   .prev { display: flex; gap: 1.2vw; margin-top: 1.6vh; height: 23vh; }
   .horas, .dias { background: #111a33; border-radius: 1.6rem; padding: 1rem 1.2rem; display: flex; flex-direction: column; min-width: 0; }
@@ -62,12 +68,13 @@
 <div id="todo">
   <header>
     <div><div id="hora">--:--</div><div id="fecha"></div></div>
+    <div id="avisos"></div>
     <div class="cielo" id="cielo"></div>
   </header>
 
   <div class="fila">
     <section class="tarj">
-      <div class="tit">Fuera <span id="sitio">Chinchilla</span></div>
+      <div class="tit">Fuera · Chinchilla <span id="albt"></span></div>
       <div class="grande"><div class="icono" id="f-ico">·</div><div class="temp" id="f-temp">--</div></div>
       <div class="sub" id="f-desc">Cargando…</div>
       <div class="datos" id="f-datos"></div>
@@ -90,7 +97,7 @@
   </div>
 
   <div class="prev">
-    <section class="horas"><div class="tit">Próximas horas</div><div class="tira" id="horas"></div></section>
+    <section class="horas"><div class="tit">Próximas 12 horas <span id="lluvia12"></span></div><svg id="grafica"></svg></section>
     <section class="dias"><div class="tit">Próximos días</div><div class="tira" id="dias"></div></section>
   </div>
   <div id="aviso"></div>
@@ -158,13 +165,16 @@ function tiempo() {
   var url = "https://api.open-meteo.com/v1/forecast?latitude=" + LAT + "&longitude=" + LON + "&timezone=Europe%2FMadrid" +
     "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover," +
     "pressure_msl,wind_speed_10m,wind_direction_10m,wind_gusts_10m,dew_point_2m" +
-    "&hourly=temperature_2m,precipitation_probability,weather_code,is_day,uv_index,visibility" +
+    "&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,is_day,uv_index,visibility" +
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max" +
     "&forecast_days=7";
   return pedir(url).then(function (r) {
     var c = r.current, ci = cielo(c.weather_code, c.is_day);
     $("f-ico").textContent = ci[0];
-    $("f-temp").innerHTML = n(c.temperature_2m, 1) + "<small>°</small>";
+    var k0 = 0, ah = c.time.slice(0, 13);
+    for (var q = 0; q < r.hourly.time.length; q++) if (r.hourly.time[q].slice(0, 13) === ah) { k0 = q; break; }
+    var t2 = r.hourly.temperature_2m[Math.max(0, k0 - 2)], h2 = r.hourly.relative_humidity_2m[Math.max(0, k0 - 2)];
+    $("f-temp").innerHTML = n(c.temperature_2m, 1) + "<small>°</small>" + '<span class="flecha">' + flecha(c.temperature_2m - t2, 0.3) + "</span>";
     var hoyMax = r.daily.temperature_2m_max[0], hoyMin = r.daily.temperature_2m_min[0];
     $("f-desc").textContent = ci[1] + " · máx " + n(hoyMax) + "° / mín " + n(hoyMin) + "°";
 
@@ -174,7 +184,7 @@ function tiempo() {
     var uv = r.hourly.uv_index[k], vis = r.hourly.visibility ? r.hourly.visibility[k] : null;
     filas("f-datos", [
       ["Sensación", n(c.apparent_temperature, 1) + "°"],
-      ["Humedad", n(c.relative_humidity_2m) + " %"],
+      ["Humedad", n(c.relative_humidity_2m) + " % " + flecha(c.relative_humidity_2m - h2, 3)],
       ["Viento", n(c.wind_speed_10m) + " km/h " + rumbo(c.wind_direction_10m)],
       ["Rachas", n(c.wind_gusts_10m) + " km/h"],
       ["Presión", n(c.pressure_msl) + " hPa"],
@@ -185,14 +195,8 @@ function tiempo() {
       ["Visibilidad", vis === null || vis === undefined ? "–" : n(vis / 1000) + " km"]
     ]);
 
-    // próximas horas (cada 2 h)
-    var h = "";
-    for (var j = k + 1, m = 0; j < r.hourly.time.length && m < 9; j += 2, m++) {
-      var cc = cielo(r.hourly.weather_code[j], r.hourly.is_day[j]), p = r.hourly.precipitation_probability[j];
-      h += '<div class="celda"><div class="h">' + r.hourly.time[j].slice(11, 13) + ' h</div><div class="i">' + cc[0] +
-           '</div><div class="t">' + n(r.hourly.temperature_2m[j]) + '°</div><div class="p">' + (p >= 10 ? "💧" + p + "%" : "") + "</div></div>";
-    }
-    $("horas").innerHTML = h;
+    ultimaHoras = [r.hourly, k];
+    grafica(r.hourly, k);
 
     // próximos días
     var dd = "";
@@ -207,6 +211,76 @@ function tiempo() {
     pintaCielo();
   });
 }
+var ultimaHoras = null;
+window.addEventListener("resize", function () { if (ultimaHoras) grafica(ultimaHoras[0], ultimaHoras[1]); });
+function flecha(dif, umbral) { return dif > umbral ? "↑" : dif < -umbral ? "↓" : "→"; }
+
+// Gráfica de las próximas 12 horas: curva de temperatura + barras de lluvia
+function grafica(h, k) {
+  var caja = $("grafica").getBoundingClientRect(), W = Math.max(100, caja.width), H = Math.max(40, caja.height);
+  $("grafica").setAttribute("viewBox", "0 0 " + W + " " + H);
+  var fz = H * 0.11, top = H * 0.36, base = H * 0.72, barTop = H * 0.76, barH = H * 0.11, bw = W / 60;
+  var ts = [], ps = [], horas = [], ics = [];
+  for (var i = 0; i <= 12 && k + i < h.time.length; i++) {
+    ts.push(h.temperature_2m[k + i]); ps.push(h.precipitation_probability[k + i] || 0);
+    horas.push(h.time[k + i].slice(11, 13)); ics.push(cielo(h.weather_code[k + i], h.is_day[k + i])[0]);
+  }
+  var mn = Math.min.apply(null, ts), mx = Math.max.apply(null, ts);
+  if (mx - mn < 4) { var m = (mx + mn) / 2; mn = m - 2; mx = m + 2; }
+  var N = ts.length - 1, x0 = W * 0.03, x1 = W * 0.97;
+  function X(i) { return x0 + (x1 - x0) * i / N; }
+  function Y(t) { return base - (base - top) * (t - mn) / (mx - mn); }
+  var linea = "", area = "M" + X(0) + "," + base;
+  for (var j = 0; j <= N; j++) { linea += (j ? "L" : "M") + X(j).toFixed(1) + "," + Y(ts[j]).toFixed(1); area += "L" + X(j).toFixed(1) + "," + Y(ts[j]).toFixed(1); }
+  area += "L" + X(N) + "," + base + "Z";
+  var g = '<defs><linearGradient id="deg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa94d" stop-opacity=".45"/>' +
+          '<stop offset="1" stop-color="#ffa94d" stop-opacity="0"/></linearGradient></defs>';
+  g += '<path d="' + area + '" fill="url(#deg)"/><path d="' + linea + '" fill="none" stroke="#ffa94d" stroke-width="' + (H * 0.018) + '" stroke-linejoin="round"/>';
+  var hayLluvia = -1;
+  for (var b = 0; b <= N; b++) {
+    var x = X(b), p = ps[b];
+    if (p > 0) g += '<rect x="' + (x - bw / 2) + '" y="' + (barTop + barH * (1 - p / 100)) + '" width="' + bw + '" height="' + (barH * p / 100) +
+                    '" rx="3" fill="#6cb6ff" opacity="' + (p >= 30 ? 1 : .55) + '"/>';
+    else g += '<rect x="' + (x - bw / 2) + '" y="' + (barTop + barH - 2) + '" width="' + bw + '" height="2" fill="#2a3658"/>';
+    if (hayLluvia < 0 && p >= 40) hayLluvia = b;
+    if (b % 2 === 0) {
+      g += '<text x="' + x + '" y="' + (Y(ts[b]) - fz * 0.45) + '" fill="#fff" font-size="' + fz + '" font-weight="600" text-anchor="middle">' + Math.round(ts[b]) + '°</text>';
+      g += '<text x="' + x + '" y="' + (H * 0.15) + '" font-size="' + (fz * 1.15) + '" text-anchor="middle">' + ics[b] + '</text>';
+      g += '<text x="' + x + '" y="' + (H * 0.99) + '" fill="#8da0cc" font-size="' + (fz * 0.8) + '" text-anchor="middle">' + (b === 0 ? "ahora" : horas[b] + " h") + '</text>';
+    }
+  }
+  $("grafica").innerHTML = g;
+  $("lluvia12").textContent = hayLluvia === 0 ? "💧 lluvia probable ahora" : hayLluvia > 0 ? "💧 lluvia probable desde las " + horas[hayLluvia] + " h" : "";
+}
+
+// Albacete capital: temperatura y humedad para comparar
+function albacete() {
+  var url = "https://api.open-meteo.com/v1/forecast?latitude=38.99&longitude=-1.86&timezone=Europe%2FMadrid" +
+            "&current=temperature_2m,relative_humidity_2m";
+  return pedir(url).then(function (r) {
+    $("albt").textContent = "Albacete " + n(r.current.temperature_2m, 1) + "° · " + n(r.current.relative_humidity_2m) + " %";
+  });
+}
+
+// Avisos de AEMET (La Mancha albaceteña), los publica el proyecto casa
+function pintaAvisos(lista) {
+  var col = { yellow: ["#f6d743", "Amarillo"], orange: ["#ff9a3c", "Naranja"], red: ["#ff5a5a", "Rojo"] }, h = "", ahora = new Date();
+  for (var i = 0; i < (lista || []).length && i < 2; i++) {
+    var a = lista[i], c = col[a.nivel] || col.yellow, d = new Date(a.desde), f = new Date(a.hasta);
+    if (f < ahora) continue;
+    var ev = (a.evento || "").replace(/^Aviso (amarillo|naranja|rojo) (de|por)\s*/i, "");
+    ev = ev.charAt(0).toUpperCase() + ev.slice(1);
+    var cuando = d > ahora ? "desde " + diaHora(d) : "hasta " + diaHora(f);
+    h += '<div class="aviso" style="background:' + c[0] + '">⚠ Aviso ' + c[1].toLowerCase() + ": " + ev + "<small>" + cuando + "</small></div>";
+  }
+  $("avisos").innerHTML = h;
+}
+function diaHora(d) {
+  var hoy = new Date(), man = new Date(); man.setDate(hoy.getDate() + 1);
+  var dia = d.toDateString() === hoy.toDateString() ? "hoy" : d.toDateString() === man.toDateString() ? "mañana" : DIAS[d.getDay()];
+  return dia + " " + hhmm(d);
+}
+
 function pintaCielo() {
   var l = luna(new Date()), t = "";
   if (sol) t += "🌅 Sale <b>" + sol[0] + "</b> &nbsp; 🌇 Se pone <b>" + sol[1] + "</b><br>";
@@ -280,11 +354,17 @@ function casa() {
       for (var j = serie.length - 1; j >= 0; j--) if (ult[0] - serie[j][0] >= 3000) { ant = serie[j]; break; }
       if (ant) { var df = ult[1] - ant[1]; tend = df > 0.15 ? "↑ sube" : df < -0.15 ? "↓ baja" : "→ igual"; }
     }
-    var fuera = parseFloat(($("f-temp").textContent || "").replace(",", "."));
+    var hmx = -99, hmn = 99;
+    for (var z = 0; z < serie.length; z++) if (serie[z][0] >= s0) { hmx = Math.max(hmx, serie[z][1]); hmn = Math.min(hmn, serie[z][1]); }
+    if (a.temp !== undefined && a.temp !== null) { hmx = Math.max(hmx, a.temp); hmn = Math.min(hmn, a.temp); }
+    var mxmn = hmx > -99 ? n(hmx, 1) + "° / " + n(hmn, 1) + "°" : "–";
+    $("d-temp").innerHTML = n(a.temp, 1) + "<small>°</small>" + (tend ? '<span class="flecha">' + tend.charAt(0) + "</span>" : "");
+    pintaAvisos(d.avisos);
+        var fuera = parseFloat(($("f-temp").textContent || "").replace(",", "."));
     filas("d-datos", [
       ["Humedad", n(hum) + " %"],
       ["Termostato", n(a.consigna, 1) + "°"],
-      ["Potencia", n(a.potencia) + " %"],
+      ["Máx / mín", mxmn],
       ["Tendencia", tend || "–"],
       ["Calef. hoy", n(seg / 3600, 1) + " h"],
       ["Calef. " + (ayer ? DIAS[new Date(ayer.dia + "T12:00:00").getDay()] : "ayer"), ayer ? n(ayer.horas, 1) + " h" : "–"],
@@ -313,7 +393,7 @@ function aviso(e) { $("aviso").textContent = e ? "Sin conexión, reintento en un
 function todo() {
   var fallo = false;
   function f() { fallo = true; }
-  tiempo().catch(f).then(function () { return casa().catch(f); }).then(function () { return aire().catch(f); })
+  tiempo().catch(f).then(function () { return albacete().catch(f); }).then(function () { return casa().catch(f); }).then(function () { return aire().catch(f); })
     .then(function () { aviso(fallo); });
 }
 
