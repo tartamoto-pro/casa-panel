@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-23T23:55+01:00",
+ "actualizado": "2026-12-24T00:50+01:00",
  "ahora": {
   "consigna": 18.0,
   "hora": "2026-12-23T23:55+01:00",
@@ -1194,8 +1194,8 @@
  "avisos": [],
  "aire_albacete": {
   "indice": 1,
-  "debido_a": "O3",
-  "fecha": "2026-12-23T22:00+01:00",
+  "debido_a": "PM10",
+  "fecha": "2026-12-23T23:00+01:00",
   "estacion": "ALBACETE - PARQUE TECNOLOGICO"
  }
 }
