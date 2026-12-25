@@ -33,7 +33,7 @@
   .ica { font-size: 6.6rem; font-weight: 700; line-height: 1; }
   .etq { display: inline-block; border-radius: .8rem; padding: .35rem .9rem; font-size: 1.7rem; font-weight: 700; color: #08101f; }
   .alb { font-size: 1.35rem; color: #c6d2ee; background: #0b1226; border-radius: .9rem; padding: .45rem .9rem; display: flex; align-items: center; gap: .7rem; white-space: nowrap; }
-  .alb .txt { overflow: hidden; text-overflow: ellipsis; }
+  .alb .txt { overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
   #a-desc { margin-bottom: .5rem; }
   #a-datos { gap: .4rem 1.2rem; margin-top: .6rem; }
   #a-datos div { padding-bottom: .25rem; }
@@ -365,8 +365,15 @@ function casa() {
     if (pe && pe.eur !== undefined) {
       var MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
       var fd = new Date(pe.desde.slice(0, 10) + "T12:00:00"), fl = pe.hasta ? new Date(pe.hasta.slice(0, 10) + "T12:00:00") : null;
-      $("d-fac").innerHTML = '<span class="txt">🧾 Factura: <b>' + n(pe.eur, 2) + " €</b> · " + n(pe.kg, 1) + " kg</span>" +
-        "<small>desde " + fd.getDate() + " " + MES[fd.getMonth()] + "</small>";
+      // estimación: al mismo ritmo, hasta completar un periodo tan largo como la última factura
+      var dur = 61, fs = d.facturas || [];
+      for (var u = fs.length - 1; u >= 0; u--) if (fs[u].desde && fs[u].hasta) {
+        dur = Math.round((new Date(fs[u].hasta + "T12:00:00") - new Date(fs[u].desde + "T12:00:00")) / 86400000); break;
+      }
+      var fin = new Date(fd.getTime() + dur * 86400000), est = pe.dias > 3 ? pe.eur / pe.dias * dur : null;
+      $("d-fac").innerHTML = '<span class="txt">🧾 Factura: <b>' + n(pe.eur, 2) + " €</b> · " + n(pe.kg, 1) + " kg" +
+        "<br><small style=\"margin:0\">desde " + fd.getDate() + " " + MES[fd.getMonth()] +
+        (est ? " · al " + fin.getDate() + " " + MES[fin.getMonth()] + " saldría ≈ <b style=\"color:#ffd27a\">" + n(est) + " €</b>" : "") + "</small></span>";
       $("d-fac").style.display = "flex";
     }
         var fuera = parseFloat(($("f-temp").textContent || "").replace(",", "."));
@@ -380,7 +387,7 @@ function casa() {
       ["Vs. fuera", isNaN(fuera) || a.temp === undefined ? "–" : "+" + n(a.temp - fuera, 1) + "°"],
       ["Gas", d.precio && d.precio.eur_kg_iva ? n(d.precio.eur_kg_iva, 3) + " €/kg" : "–"]
     ]);
-    $("d-desc").innerHTML = desc + (conf ? '<br><span style="color:#8da0cc">' + conf + "</span>" : "");
+    $("d-desc").innerHTML = desc;
     var al = d.aire_albacete;
     if (al && ICA[al.indice]) {
       var c = ICA[al.indice], fa = al.fecha ? new Date(al.fecha) : null;
@@ -415,6 +422,17 @@ function mover() {
 }
 
 if (/[?&]app=1/.test(location.search)) { $("ayuda").style.display = "block"; setTimeout(function () { $("ayuda").style.display = "none"; }, 12000); }
+// Si la página cambia en GitHub, se recarga sola (sin caché)
+var miVersion = null;
+function comprobarVersion() {
+  fetch(location.pathname + "?v=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+    var h = t.length + ":" + t.slice(-400);
+    if (miVersion === null) miVersion = h;
+    else if (h !== miVersion) location.replace(location.pathname + "?r=" + Date.now() + (/[?&]app=1/.test(location.search) ? "&app=1" : ""));
+  }).catch(function () {});
+}
+comprobarVersion(); setInterval(comprobarVersion, 10 * 60 * 1000);
+
 reloj(); setInterval(reloj, 5000);
 todo(); setInterval(todo, 10 * 60 * 1000);
 setInterval(pintaCielo, 60 * 60 * 1000);
