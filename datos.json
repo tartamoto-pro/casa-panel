@@ -1,12 +1,12 @@
 {
- "actualizado": "2026-12-25T00:44+01:00",
+ "actualizado": "2026-12-25T01:31+01:00",
  "ahora": {
   "consigna": 18.0,
-  "hora": "2026-12-24T23:52+01:00",
-  "hum": 57,
+  "hora": "2026-12-25T01:31+01:00",
+  "hum": 58,
   "manual": false,
   "potencia": 0,
-  "temp": 19.21
+  "temp": 18.96
  },
  "facturas": [
   {
@@ -1231,9 +1231,9 @@
  ],
  "avisos": [],
  "aire_albacete": {
-  "indice": 1,
+  "indice": 2,
   "debido_a": "PM2.5",
-  "fecha": "2026-12-24T23:00+01:00",
+  "fecha": "2026-12-25T00:00+01:00",
   "estacion": "ALBACETE - PARQUE TECNOLOGICO"
  }
 }
