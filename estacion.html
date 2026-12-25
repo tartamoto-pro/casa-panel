@@ -84,6 +84,7 @@
       <div class="tit">Dentro de casa <span id="d-act"></span></div>
       <div class="grande"><div class="icono">🏠</div><div class="temp" id="d-temp">--</div></div>
       <div class="sub" id="d-desc">Cargando…</div>
+      <div class="alb" id="d-fac" style="display:none; margin-bottom:.4rem"></div>
       <div class="datos" id="d-datos"></div>
     </section>
 
@@ -360,6 +361,14 @@ function casa() {
     var mxmn = hmx > -99 ? n(hmx, 1) + "° / " + n(hmn, 1) + "°" : "–";
     $("d-temp").innerHTML = n(a.temp, 1) + "<small>°</small>" + (tend ? '<span class="flecha">' + tend.charAt(0) + "</span>" : "");
     pintaAvisos(d.avisos);
+    var pe = d.periodo;
+    if (pe && pe.eur !== undefined) {
+      var MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      var fd = new Date(pe.desde.slice(0, 10) + "T12:00:00"), fl = pe.hasta ? new Date(pe.hasta.slice(0, 10) + "T12:00:00") : null;
+      $("d-fac").innerHTML = '<span class="txt">🧾 Factura: <b>' + n(pe.eur, 2) + " €</b> · " + n(pe.kg, 1) + " kg</span>" +
+        "<small>desde " + fd.getDate() + " " + MES[fd.getMonth()] + "</small>";
+      $("d-fac").style.display = "flex";
+    }
         var fuera = parseFloat(($("f-temp").textContent || "").replace(",", "."));
     filas("d-datos", [
       ["Humedad", n(hum) + " %"],
