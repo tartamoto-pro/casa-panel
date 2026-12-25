@@ -369,7 +369,7 @@ function casa() {
       ["Calef. hoy", n(seg / 3600, 1) + " h"],
       ["Calef. " + (ayer ? DIAS[new Date(ayer.dia + "T12:00:00").getDay()] : "ayer"), ayer ? n(ayer.horas, 1) + " h" : "–"],
       ["Vs. fuera", isNaN(fuera) || a.temp === undefined ? "–" : "+" + n(a.temp - fuera, 1) + "°"],
-      ["Gas", d.precio ? n(d.precio.eur_m3_iva, 2) + " €/m³" : "–"]
+      ["Gas", d.precio && d.precio.eur_kg_iva ? n(d.precio.eur_kg_iva, 3) + " €/kg" : "–"]
     ]);
     $("d-desc").innerHTML = desc + (conf ? '<br><span style="color:#8da0cc">' + conf + "</span>" : "");
     var al = d.aire_albacete;
