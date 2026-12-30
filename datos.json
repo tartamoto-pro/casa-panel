@@ -1,12 +1,12 @@
 {
- "actualizado": "2026-12-30T22:43+01:00",
+ "actualizado": "2026-12-31T00:37+01:00",
  "ahora": {
   "consigna": 18.0,
-  "hora": "2026-12-30T22:43+01:00",
-  "hum": 58,
+  "hora": "2026-12-31T00:37+01:00",
+  "hum": 57,
   "manual": false,
   "potencia": 0,
-  "temp": 19.43
+  "temp": 19.21
  },
  "facturas": [
   {
@@ -1233,11 +1233,19 @@
    "modo": null
   }
  ],
- "avisos": [],
+ "avisos": [
+  {
+   "evento": "Aviso de vientos de nivel amarillo",
+   "nivel": "yellow",
+   "desde": "2027-01-02T09:00+01:00",
+   "hasta": "2027-01-02T23:59+01:00",
+   "texto": "Rachas máximas: 70 km/h. Componente oeste."
+  }
+ ],
  "aire_albacete": {
   "indice": 2,
   "debido_a": "PM2.5",
-  "fecha": "2026-12-30T21:00+01:00",
+  "fecha": "2026-12-30T23:00+01:00",
   "estacion": "ALBACETE - PARQUE TECNOLOGICO"
  }
 }
