@@ -1,12 +1,12 @@
 {
- "actualizado": "2026-12-30T03:12+01:00",
+ "actualizado": "2026-12-30T03:53+01:00",
  "ahora": {
   "consigna": 18.0,
-  "hora": "2026-12-30T00:36+01:00",
-  "hum": 58,
+  "hora": "2026-12-30T03:53+01:00",
+  "hum": 60,
   "manual": false,
   "potencia": 0,
-  "temp": 19.2
+  "temp": 19.05
  },
  "facturas": [
   {
