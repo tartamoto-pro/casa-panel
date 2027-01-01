@@ -328,7 +328,7 @@ function aire() {
   });
 }
 
-// ---------- dentro de casa (tado, publicado por el proyecto casa)
+// ---------- dentro de casa (termostato, publicado por el proyecto casa)
 function casa() {
   return pedir("datos.json?t=" + Date.now()).then(function (d) {
     var a = d.ahora || {};
@@ -378,7 +378,7 @@ function casa() {
     }
         var fuera = parseFloat(($("f-temp").textContent || "").replace(",", "."));
     filas("d-datos", [
-      ["Humedad", n(hum) + " %"],
+      hum === undefined || hum === null ? ["Modo", a.modo === "manual" ? "manual" : a.modo === "away" ? "ausente" : a.modo === "hg" ? "antihielo" : a.modo === "off" ? "apagado" : "programa"] : ["Humedad", n(hum) + " %"],
       ["Termostato", n(a.consigna, 1) + "°"],
       ["Máx / mín", mxmn],
       ["Tendencia", tend || "–"],
