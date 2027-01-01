@@ -1,5 +1,5 @@
 {
- "actualizado": "2027-01-01T00:35+01:00",
+ "actualizado": "2027-01-01T01:54+01:00",
  "ahora": {
   "consigna": 19.5,
   "hora": "2027-01-01T00:35+01:00",
@@ -1244,8 +1244,8 @@
  ],
  "aire_albacete": {
   "indice": 2,
-  "debido_a": "O3",
-  "fecha": "2026-12-31T23:00+01:00",
+  "debido_a": "PM2.5",
+  "fecha": "2027-01-01T00:00+01:00",
   "estacion": "ALBACETE - PARQUE TECNOLOGICO"
  }
 }
