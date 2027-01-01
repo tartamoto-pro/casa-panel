@@ -1,14 +1,14 @@
 {
- "actualizado": "2027-01-01T13:17+01:00",
+ "actualizado": "2027-01-01T16:14+01:00",
  "ahora": {
   "bateria": "full",
-  "consigna": 18,
-  "hora": "2027-01-01T13:17+01:00",
+  "consigna": 19.5,
+  "hora": "2027-01-01T16:14+01:00",
   "hum": null,
   "manual": false,
   "modo": "schedule",
   "potencia": 0,
-  "temp": 19.3
+  "temp": 19.5
  },
  "facturas": [
   {
@@ -1043,9 +1043,9 @@
   }
  ],
  "aire_albacete": {
-  "indice": 1,
+  "indice": 2,
   "debido_a": "O3",
-  "fecha": "2027-01-01T12:00+01:00",
+  "fecha": "2027-01-01T15:00+01:00",
   "estacion": "ALBACETE - PARQUE TECNOLOGICO"
  }
 }
