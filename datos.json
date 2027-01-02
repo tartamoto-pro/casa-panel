@@ -1,14 +1,14 @@
 {
- "actualizado": "2027-01-02T03:12+01:00",
+ "actualizado": "2027-01-02T03:49+01:00",
  "ahora": {
   "bateria": "full",
   "consigna": 18,
-  "hora": "2027-01-02T00:35+01:00",
+  "hora": "2027-01-02T03:49+01:00",
   "hum": null,
   "manual": false,
   "modo": "schedule",
   "potencia": 0,
-  "temp": 19.7
+  "temp": 19.3
  },
  "facturas": [
   {
