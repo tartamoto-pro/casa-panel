@@ -1,5 +1,5 @@
 {
- "actualizado": "2027-01-02T02:38+01:00",
+ "actualizado": "2027-01-02T03:12+01:00",
  "ahora": {
   "bateria": "full",
   "consigna": 18,
@@ -1196,7 +1196,7 @@
  "aire_albacete": {
   "indice": 2,
   "debido_a": "O3",
-  "fecha": "2027-01-02T01:00+01:00",
+  "fecha": "2027-01-02T02:00+01:00",
   "estacion": "ALBACETE - PARQUE TECNOLOGICO"
  }
 }
